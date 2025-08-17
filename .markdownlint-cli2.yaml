@@ -1,0 +1,55 @@
+# markdownlint-cli2 configuration
+# See: https://github.com/DavidAnson/markdownlint-cli2
+
+# Glob patterns for files to lint
+globs:
+  - "**/*.md"
+
+# Glob patterns for files to ignore
+ignores:
+  - "target/**"
+  - "node_modules/**"
+  - ".git/**"
+
+# markdownlint configuration
+config:
+  # Default state for all rules
+  default: true
+  
+  # Disable specific rules
+  MD013: false  # Line length - allow long lines in documentation
+  MD033: false  # Allow inline HTML (for badges, tables, etc.)
+  MD041: false  # Allow files to not start with H1 (for README badges)
+  
+  # Configure specific rules
+  MD003:
+    style: "atx"  # Use # style headers
+  MD004:
+    style: "dash"  # Use - for unordered lists
+  MD007:
+    indent: 2  # Unordered list indentation
+  MD010:
+    code_blocks: false  # Allow tabs in code blocks
+  MD012:
+    maximum: 2  # Allow up to 2 consecutive blank lines
+  MD024:
+    allow_different_nesting: true  # Allow duplicate headers at different levels
+  MD025:
+    front_matter_title: ""  # Don't require front matter title
+  MD026:
+    punctuation: ".,;:!?"  # Trailing punctuation in headers
+  MD029:
+    style: "ordered"  # Ordered list item prefix style
+  MD030:
+    ul_single: 1  # Spaces after list markers (unordered, single-line)
+    ol_single: 1  # Spaces after list markers (ordered, single-line)
+    ul_multi: 1   # Spaces after list markers (unordered, multi-line)
+    ol_multi: 1   # Spaces after list markers (ordered, multi-line)
+  MD035:
+    style: "---"  # Horizontal rule style
+  MD036:
+    punctuation: ".,;:!?"  # Emphasis used instead of header punctuation
+  MD046:
+    style: "fenced"  # Code block style
+  MD048:
+    style: "backtick"  # Code fence style

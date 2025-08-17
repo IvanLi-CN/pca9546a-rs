@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version bump type (major/minor/patch) or exact version"
+        required: false
+        default: "patch"
+        type: string
+
+concurrency: release-crate
+
+jobs:
+  release:
+    name: Release to crates.io
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout sources
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Cache cargo registry
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Set git credentials
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+
+    - name: Install cargo-edit
+      run: cargo install cargo-edit
+
+    - name: Bump version
+      id: version
+      run: |
+        if [[ "${{ github.event.inputs.version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          # Exact version provided
+          cargo set-version ${{ github.event.inputs.version }}
+          echo "new_version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+        else
+          # Version bump type provided
+          cargo set-version --bump ${{ github.event.inputs.version }}
+          NEW_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Update Cargo.lock
+      run: cargo check
+
+    - name: Run tests
+      run: |
+        cargo test --no-default-features
+        cargo test --features async
+
+    - name: Build release
+      run: cargo build --release
+
+    - name: Publish to crates.io
+      run: cargo publish --token ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+    - name: Commit version bump
+      run: |
+        git add Cargo.toml Cargo.lock
+        git commit -m "Release v${{ steps.version.outputs.new_version }}"
+        git tag "v${{ steps.version.outputs.new_version }}"
+
+    - name: Push changes
+      run: |
+        git push origin main
+        git push origin "v${{ steps.version.outputs.new_version }}"
+
+    - name: Create GitHub Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: "v${{ steps.version.outputs.new_version }}"
+        release_name: "Release v${{ steps.version.outputs.new_version }}"
+        body: |
+          ## Changes in v${{ steps.version.outputs.new_version }}
+          
+          See [CHANGELOG.md](CHANGELOG.md) for detailed changes.
+          
+          ## Installation
+          
+          Add this to your `Cargo.toml`:
+          
+          ```toml
+          [dependencies]
+          pca9546a = "${{ steps.version.outputs.new_version }}"
+          ```
+        draft: false
+        prerelease: false
